@@ -1,0 +1,50 @@
+local SOUND_ID = "rbxassetid://5409360995"
+local TARGET_MODEL_NAME = "Nuke Pistol"
+
+local function applyNukeSound(model)
+	if model:IsA("Model") and model.Name == TARGET_MODEL_NAME then
+		task.spawn(function()
+			-- We gebruiken 'recursive' zoeken om de Grip te vinden, waar hij ook zit
+			local gripPart = model:FindFirstChild("Grip", true) 
+			
+			-- Als hij niet direct gevonden wordt, wachten we even (voor trage loading)
+			if not gripPart then
+				local startTime = tick()
+				while tick() - startTime < 5 do -- Max 5 seconden zoeken
+					gripPart = model:FindFirstChild("Grip", true)
+					if gripPart then break end
+					task.wait(0.2)
+				end
+			end
+
+			if gripPart and gripPart:IsA("BasePart") then
+				if not gripPart:FindFirstChild("NukeLoop") then
+					local newSound = Instance.new("Sound")
+					newSound.Name = "NukeLoop"
+					newSound.SoundId = SOUND_ID
+					newSound.Looped = true
+					newSound.Playing = true
+					newSound.Volume = 0.4
+					
+					-- 3D RollOff Instellingen
+					newSound.RollOffMode = Enum.RollOffMode.Linear
+					newSound.RollOffMaxDistance = 5
+					newSound.RollOffMinDistance = 1
+					
+					newSound.Parent = gripPart
+					print("🔊 Geluid succesvol in Grip geplaatst (gevonden in map)!")
+				end
+			else
+				warn("❌ Grip niet gevonden in " .. model:GetFullName() .. " na 5 seconden.")
+			end
+		end)
+	end
+end
+
+-- Scan alles bij opstarten
+for _, item in pairs(game:GetDescendants()) do
+	applyNukeSound(item)
+end
+
+-- Luister naar nieuwe wapens die gespawned worden
+game.DescendantAdded:Connect(applyNukeSound)
